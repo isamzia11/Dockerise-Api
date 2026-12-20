@@ -410,7 +410,7 @@ What the Dockerfile does:
   image.
 
 > **Image size:** PyTorch and Transformers are large libraries, so the image
-> is still around 1–2 GB even with the CPU-only build. This is the normal
+> is still about 1.7–1.9 GB even with the CPU-only build. This is the normal
 > cost of running a real deep-learning model.
 
 To keep the model between `docker run`s, mount a volume:
@@ -451,7 +451,7 @@ flowchart LR
 |---|---|---|
 | `ci.yml` | push to `main`, PRs to `main` | Python 3.11 setup, pip cache, install deps, `compileall`, Black check, Ruff, Pytest (incl. real-model tests, model cached between runs), uploads JUnit test results |
 | `docker.yml` | push to `main`, PRs to `main` | Buildx build (with GitHub Actions cache), starts the container, waits for `/health`, calls the POST endpoints, checks it runs as non-root. **Never pushes**, so it is safe for pull requests. |
-| `release.yml` | pushing a tag `v*.*.*` | Logs in to GHCR with `GITHUB_TOKEN`, builds and pushes the image tagged `vX.Y.Z`, `X.Y.Z` and `latest` |
+| `release.yml` | pushing a tag `v*.*.*` | Logs in to GHCR with `GITHUB_TOKEN`, builds the image for `linux/amd64` and `linux/arm64` (Intel PCs and Apple Silicon Macs) and pushes it tagged `vX.Y.Z`, `X.Y.Z` and `latest` |
 
 Any failing step (tests, formatting, linting, build, smoke test) makes the
 workflow fail and shows a red ❌ on the commit / pull request.
@@ -531,12 +531,13 @@ once.)
 | Integration tests are skipped | The model could not be downloaded (offline). Fast tests still run. |
 | CI fails on Black / Ruff | Run `black .` and `ruff check . --fix` locally, then commit. |
 | GHCR push denied | See the package permission notes in section 12. |
+| `no matching manifest for linux/arm64` when pulling | That image version was built for amd64 only. Pull with `--platform linux/amd64` (runs under emulation) or use a version released with the multi-platform workflow. |
+| `failed to connect to the docker API ... docker.sock` | Docker Desktop is not running. Start it with `open -a Docker` and wait for "Engine running". |
 
 ## 15. Future improvements
 
 - A `/similarity` endpoint that compares two texts with cosine similarity.
 - Batch endpoints that process several texts in one request.
-- Multi-architecture images (`linux/arm64`) in the release workflow.
 - Pre-download the model during `docker build` for fully offline containers.
 - Request logging / metrics and simple rate limiting.
 
