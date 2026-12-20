@@ -18,3 +18,7 @@ testpaths = ["tests"]
 markers = [
     "integration: tests that download and use the real pretrained model",
 ]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's Depends() is designed to be used as a default argument.
+extend-immutable-calls = ["fastapi.Depends"]
