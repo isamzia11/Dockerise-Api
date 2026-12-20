@@ -1,0 +1,79 @@
+# Docker Build and Validation: builds the image and smoke-tests the container.
+# This workflow never pushes images, so it is safe to run on pull requests.
+name: Docker Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    name: Build and smoke test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true # make the image available to `docker run` below
+          push: false
+          tags: transformer-fastapi:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Start container
+        run: docker run -d --name api -p 8000:8000 transformer-fastapi:test
+
+      - name: Wait for the health endpoint
+        # The model is downloaded on first start, so allow up to 5 minutes.
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://localhost:8000/health; then
+              echo ""
+              echo "API is healthy"
+              exit 0
+            fi
+            echo "Waiting for API (attempt $attempt)..."
+            sleep 5
+          done
+          echo "API did not become healthy in time"
+          docker logs api
+          exit 1
+
+      - name: Smoke test the POST endpoints
+        run: |
+          curl --silent --fail -X POST http://localhost:8000/tokenize \
+            -H "Content-Type: application/json" \
+            -d '{"text": "Transformers are powerful deep learning models"}'
+          echo ""
+          curl --silent --fail -X POST http://localhost:8000/embed \
+            -H "Content-Type: application/json" \
+            -d '{"text": "Artificial intelligence is transforming healthcare"}' \
+            | python3 -c "import json, sys; body = json.load(sys.stdin); assert body['embedding_dimension'] == 384; print('embedding dimension:', body['embedding_dimension'])"
+          curl --silent --fail -X POST http://localhost:8000/process \
+            -H "Content-Type: application/json" \
+            -d '{"text": "Transformers use attention mechanisms"}' \
+            | python3 -c "import json, sys; body = json.load(sys.stdin); print('tokens:', body['tokens'])"
+
+      - name: Check the container runs as non-root
+        run: test "$(docker exec api whoami)" = "appuser"
+
+      - name: Show container logs
+        if: always()
+        run: docker logs api || true
+
+      - name: Stop container
+        if: always()
+        run: docker rm -f api || true

@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+venv/
+.venv/
+
+# Tools
+.pytest_cache/
+.ruff_cache/
+test-results/
+.coverage
+
+# Environment and secrets
+.env
+
+# Hugging Face model cache (if stored locally)
+.cache/
+hf_cache/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

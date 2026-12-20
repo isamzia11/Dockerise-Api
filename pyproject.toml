@@ -1,17 +1,24 @@
-[project]
-name = "dockerise-api"
-version = "0.1.0"
-description = "Add your description here"
-readme = "README.md"
-authors = [
-    { email = "isamzia091@gmail.com" }
+# This project is installed with requirements.txt / requirements-dev.txt.
+# This file only holds configuration for the development tools.
+
+[tool.black]
+line-length = 88
+target-version = ["py311"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+# E/W = pycodestyle, F = pyflakes, I = import sorting, B = common bugs
+select = ["E", "W", "F", "I", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: tests that download and use the real pretrained model",
 ]
-requires-python = ">=3.11"
-dependencies = []
 
-[project.scripts]
-dockerise-api = "dockerise_api:main"
-
-[build-system]
-requires = ["uv_build>=0.13.8,<0.14.0"]
-build-backend = "uv_build"
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's Depends() is designed to be used as a default argument.
+extend-immutable-calls = ["fastapi.Depends"]
