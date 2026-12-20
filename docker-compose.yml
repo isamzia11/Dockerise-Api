@@ -1,0 +1,32 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: transformer-fastapi:latest
+    container_name: transformer-fastapi
+    ports:
+      - "8000:8000"
+    environment:
+      MODEL_NAME: sentence-transformers/all-MiniLM-L6-v2
+      MAX_TEXT_LENGTH: "2000"
+      LOAD_MODEL_ON_STARTUP: "true"
+      HF_HOME: /app/hf_cache
+    volumes:
+      # Named volume: the downloaded model survives container restarts,
+      # so it is only downloaded the first time.
+      - hf_model_cache:/app/hf_cache
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
+    restart: unless-stopped
+
+volumes:
+  hf_model_cache:
